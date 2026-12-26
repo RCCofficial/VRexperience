@@ -43,7 +43,7 @@ function seededStars(){const g=new THREE.BufferGeometry(),p=[];for(let i=0;i<320
 const starField=seededStars();scene.add(starField);
 function texture(kind){const c=document.createElement('canvas');c.width=2048;c.height=1024;const x=c.getContext('2d');let base='#a77b5d';if(kind==='jupiter'||kind==='saturn'){const colors=kind==='jupiter'?['#80533e','#d4ad82','#e8d3ae','#9c674c','#f0dfc0','#b27b59']:['#8e755e','#d8c5a5','#b59a7d','#eadbbd'];for(let y=0;y<1024;){const h=18+Math.random()*75;x.fillStyle=colors[Math.floor(Math.random()*colors.length)];x.fillRect(0,y,2048,h);y+=h}for(let i=0;i<190;i++){const y=Math.random()*1024;x.globalAlpha=.1+Math.random()*.16;x.fillStyle=Math.random()>.5?'#fff':'#341d17';x.fillRect(0,y,2048,2+Math.random()*12)}x.globalAlpha=1;if(kind==='jupiter'){x.fillStyle='#a84f31';x.beginPath();x.ellipse(1390,610,150,62,-.12,0,Math.PI*2);x.fill();x.strokeStyle='#e5b38c';x.lineWidth=12;x.stroke()}}else{const palette=kind==='mars'?['#8c3f25','#bd6840','#d48a55','#693426']:kind==='moon'?['#777b83','#a5a7a8','#545963','#c2c2bd']:kind==='ice'?['#8fc9d7','#d4f2f6','#5b8fa9','#b7d9e7']:kind==='ocean'?['#075f83','#0c9bb2','#123e71','#2ec1c0']:['#40216f','#a33caa','#213e83','#e27b9b'];const grad=x.createLinearGradient(0,0,0,1024);grad.addColorStop(0,palette[0]);grad.addColorStop(.5,palette[1]);grad.addColorStop(1,palette[2]);x.fillStyle=grad;x.fillRect(0,0,2048,1024);for(let i=0;i<950;i++){const px=Math.random()*2048,py=Math.random()*1024,r=1+Math.random()*18;x.globalAlpha=.08+Math.random()*.18;x.fillStyle=palette[Math.floor(Math.random()*palette.length)];x.beginPath();x.arc(px,py,r,0,Math.PI*2);x.fill()}x.globalAlpha=1}const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}
 function clearWorld(){while(worldGroup.children.length){const o=worldGroup.children.pop();o.traverse?.(n=>{n.geometry?.dispose();if(n.material){if(Array.isArray(n.material))n.material.forEach(m=>m.dispose());else n.material.dispose()}})}}
-function makeWorld(kind,opts={}){scene.fog=null;scene.background=null;camera.position.set(0,0,0);camera.rotation.set(0,0,0);clearWorld();const defaults={rings:$('#rings').checked,moons:$('#moons').checked,asteroids:$('#asteroids').checked,nebula:$('#nebulaToggle').checked,stars:$('#stars').checked};Object.assign(defaults,opts);starField.visible=defaults.stars;
+function makeWorld(kind,opts={}){customLights.forEach(light=>scene.remove(light));customLights=[];scene.fog=null;scene.background=null;camera.position.set(0,0,0);camera.rotation.set(0,0,0);clearWorld();const defaults={rings:$('#rings').checked,moons:$('#moons').checked,asteroids:$('#asteroids').checked,nebula:$('#nebulaToggle').checked,stars:$('#stars').checked};Object.assign(defaults,opts);starField.visible=defaults.stars;
 const colors={jupiter:0xd5a77c,saturn:0xd7c49d,mars:0xb95c3d,moon:0x999da3,nebula:0x9b55d4,ocean:0x158ca7,ice:0x9bd6e4};const radius=kind==='nebula'?13:kind==='saturn'?17:kind==='jupiter'?19:15;
 const mat=new THREE.MeshStandardMaterial({map:texture(kind),roughness:kind==='ocean'?.28:.94,metalness:kind==='ocean'?.15:0});const realMaps={jupiter:'2k_jupiter.jpg',saturn:'2k_saturn.jpg',mars:'2k_mars.jpg',moon:'2k_moon.jpg'};if(realMaps[kind]){new THREE.TextureLoader().load('https://www.solarsystemscope.com/textures/download/'+realMaps[kind],t=>{t.colorSpace=THREE.SRGBColorSpace;mat.map=t;mat.needsUpdate=true},undefined,()=>{});}const planet=new THREE.Mesh(new THREE.SphereGeometry(radius,128,96),mat);planet.position.set(0,0,-48);worldGroup.add(planet);
 const glow=new THREE.Mesh(new THREE.SphereGeometry(radius*1.025,64,48),new THREE.MeshBasicMaterial({color:colors[kind]||0x9b55d4,transparent:true,opacity:.08,side:THREE.BackSide}));glow.position.copy(planet.position);worldGroup.add(glow);
@@ -53,7 +53,9 @@ if(defaults.asteroids){for(let i=0;i<105;i++){const r=.12+Math.random()*.65,g=ne
 if(defaults.nebula){const c=document.createElement('canvas');c.width=1024;c.height=512;const x=c.getContext('2d');for(let i=0;i<35;i++){const px=Math.random()*1024,py=Math.random()*512,r=50+Math.random()*180,g=x.createRadialGradient(px,py,2,px,py,r);g.addColorStop(0,['#b34cff38','#397aff30','#ff659c25'][i%3]);g.addColorStop(1,'#00000000');x.fillStyle=g;x.fillRect(px-r,py-r,r*2,r*2)}const t=new THREE.CanvasTexture(c);const neb=new THREE.Mesh(new THREE.SphereGeometry(360,48,32),new THREE.MeshBasicMaterial({map:t,side:THREE.BackSide,transparent:true,opacity:.7,depthWrite:false}));worldGroup.add(neb)}
 }
 
+let customLights=[];
 function createCustomScene(prompt){
+  customLights.forEach(light=>scene.remove(light));customLights=[];
   clearWorld();
   starField.visible=false;
   const p=prompt.toLowerCase();
@@ -77,8 +79,8 @@ function createCustomScene(prompt){
   const mat=(color,roughness=1,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
   const ground=new THREE.Mesh(new THREE.PlaneGeometry(1000,1000,1,1),mat(groundColor,cartoon?.85:1));
   ground.rotation.x=-Math.PI/2;ground.position.y=0;worldGroup.add(ground);
-  const hemi=new THREE.HemisphereLight(underwater?0x54c8df:0xd9edff,0x57432c,underwater?1.1:1.65);scene.add(hemi);
-  const sun=new THREE.DirectionalLight(sunset?0xffb078:0xfff0d4,night?.25:2.2);sun.position.set(-45,80,-65);scene.add(sun);
+  const hemi=new THREE.HemisphereLight(underwater?0x54c8df:0xd9edff,0x57432c,underwater?1.1:1.65);scene.add(hemi);customLights.push(hemi);
+  const sun=new THREE.DirectionalLight(sunset?0xffb078:0xfff0d4,night?.25:2.2);sun.position.set(-45,80,-65);scene.add(sun);customLights.push(sun);
   if(!night){
     const sunBall=new THREE.Mesh(new THREE.SphereGeometry(5,24,16),new THREE.MeshBasicMaterial({color:sunset?0xffa05b:0xfff1c5}));
     sunBall.position.set(75,65,-190);worldGroup.add(sunBall);
