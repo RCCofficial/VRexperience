@@ -1,20 +1,21 @@
-# VR Experience
+# VR Experience Studio
 
-A mobile-friendly 360° browser-based 3D viewer designed for iPhone and DIY Cardboard-style headsets.
+A mobile Three.js space explorer for iPhone and DIY Cardboard-style viewers.
 
 ## Features
-- Procedural 360° outdoor environment
-- Touch-drag look controls
-- Optional iPhone device-orientation tracking (permission required)
-- Side-by-side stereoscopic Cardboard mode
-- On-screen forward/back movement controls
+- 360-degree space scene with selectable Jupiter, Saturn, Mars, Moon, nebula, ocean, and ice worlds
+- Custom scene description box with local prompt interpretation
+- Toggle rings, moons, asteroids, nebula, and stars
+- iPhone device-orientation permission for head rotation
+- Camera permission request and temporary camera preview
+- Side-by-side stereoscopic view with adjustable eye spacing and field of view
 - Recenter and fullscreen controls
 
-## Run it
-Open the published GitHub Pages site in Safari. The Three.js library is loaded from jsDelivr, so an internet connection is required.
+## Open the experience
+Visit https://rccofficial.github.io/VRexperience/ in Safari. An internet connection is needed to load Three.js from jsDelivr.
 
-## Important tracking notes
-Phone orientation sensors provide rotation (looking around), not reliable room-scale position. Forward/back movement in this version uses on-screen controls. Camera-based positional tracking is not implemented. Safari may require a secure HTTPS page and a user gesture before granting motion permission.
+## Important limitations
+The description box configures built-in procedural scenes; it is not connected to a remote generative AI model. A true AI-generated custom 3D world would require a secure backend/API connection. Camera access is requested for a temporary preview only and is not used for positional tracking. iPhone orientation sensors track rotation, not reliable physical position. Safari does not provide reliable room-scale tracking through this page.
 
 ## Safety
-Test while seated or standing still. Do not walk around while wearing an enclosed headset. Use proper optical VR lenses; ordinary bottle plastic is not a substitute.
+Use the headset while seated or standing still. Do not walk around while wearing an enclosed headset. Use proper optical VR lenses; ordinary bottle plastic is not a suitable substitute.
