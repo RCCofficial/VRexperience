@@ -150,7 +150,7 @@ function updateHandControls(now){
 }
 
 async function askCamera(){try{if(!navigator.mediaDevices?.getUserMedia)throw Error('Camera access needs HTTPS in Safari');const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});const v=$('#cameraPreview');v.srcObject=stream;v.style.display='block';await v.play();toast('Live camera view is on behind your 3D world');return true}catch(e){toast('Camera not enabled: '+(e.message||'permission unavailable'));return false}}
-$('#start').addEventListener('click',async()=>{const m=await enableMotion();await askCamera();$('#panel').style.display='none';if(m)toast('Head rotation enabled');else toast('Starting with touch-look controls')});
+$('#start').addEventListener('click',async()=>{const motionRequest=enableMotion();const cameraRequest=askCamera();const [m,c]=await Promise.all([motionRequest,cameraRequest]);if(m&&c)toast('Camera and head rotation enabled');else if(m)toast('Head rotation enabled; camera permission was not granted');else if(c)toast('Camera enabled; motion permission was not granted');else toast('Permissions were not granted. Check Safari website settings.');});
 $('#motion').addEventListener('click',async()=>{await enableMotion();$('#panel').style.display='none'});
 $('#cameraOnly').addEventListener('click',async()=>{await askCamera();$('#panel').style.display='none'});
 $('#edit').addEventListener('click',()=>$('#panel').style.display='grid');$("#recenter").addEventListener("click",recenterView);
