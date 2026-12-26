@@ -6,180 +6,60 @@
 <meta name="theme-color" content="#07111f">
 <title>VR Experience</title>
 <style>
-:root{color-scheme:dark;font-family:system-ui,-apple-system,sans-serif}
-*{box-sizing:border-box}
-html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050b14;color:#fff}
-#stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#050b14}\n#eyeMask{display:none;position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}\nbody.stereo-on #eyeMask{display:block}
-canvas{display:block;width:100%;height:100%;touch-action:none}
-#hud{position:fixed;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;padding:env(safe-area-inset-top) 14px env(safe-area-inset-bottom)}
-.top{display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:12px}
-.brand{font-weight:800;letter-spacing:.08em;font-size:13px;text-shadow:0 2px 8px #000}
-.pill{background:#101d30dd;border:1px solid #ffffff28;border-radius:99px;padding:7px 11px;font-size:11px;color:#d8e8ff}
-.bottom{pointer-events:auto;display:flex;flex-direction:column;align-items:center;gap:10px;padding-bottom:14px}
-.controls{display:flex;gap:9px;justify-content:center;flex-wrap:wrap}
-button{border:1px solid #ffffff30;background:#14243a;color:white;border-radius:13px;padding:12px 15px;font-size:13px;font-weight:700;cursor:pointer;touch-action:manipulation}
-button.primary{background:#2563eb;border-color:#5790ff}
-button:active{transform:scale(.97)}
-.hint{font-size:11px;color:#d2deee;text-shadow:0 2px 8px #000;text-align:center;max-width:340px}
-#panel{position:fixed;inset:0;background:#050b14eF;display:grid;place-items:center;padding:22px;z-index:5}
-.card{width:min(440px,100%);background:#101d30;border:1px solid #ffffff25;border-radius:22px;padding:24px;box-shadow:0 20px 70px #0009}
-h1{font-size:27px;margin:0 0 8px}
-p{color:#c1d0e2;line-height:1.5;font-size:14px}
-.small{font-size:12px;color:#9fb1c8}
-#panel button{width:100%;margin-top:9px}
-#toast{position:fixed;top:65px;left:50%;transform:translateX(-50%);background:#14243a;border:1px solid #ffffff30;border-radius:12px;padding:9px 13px;font-size:12px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:8}
-#cameraVideo{display:none}
-body.flat #stage canvas{width:100%;height:100%}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050b14;color:#fff;font-family:system-ui,-apple-system,sans-serif}
+#stage{position:fixed;inset:0}canvas{display:block;width:100%;height:100%;touch-action:none}
+#mask{display:none;position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+body.stereo #mask{display:block}
+#hud{position:fixed;inset:0;z-index:3;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;padding:calc(env(safe-area-inset-top) + 12px) 12px calc(env(safe-area-inset-bottom) + 12px)}
+.top,.controls{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap}.top{justify-content:space-between}
+.brand{font-weight:900;letter-spacing:.12em;font-size:12px;text-shadow:0 2px 8px #000}.status{font-size:11px;background:#101d30dd;border:1px solid #ffffff30;border-radius:99px;padding:7px 10px}
+.bottom{display:grid;gap:10px;justify-items:center}.controls{pointer-events:auto}
+button{border:1px solid #ffffff35;background:#14243a;color:white;border-radius:13px;padding:11px 14px;font-size:13px;font-weight:750;touch-action:manipulation}
+button.primary{background:#2563eb;border-color:#5790ff}.hint{font-size:11px;text-align:center;color:#e0eafa;text-shadow:0 2px 7px #000;max-width:340px}
+#panel{position:fixed;inset:0;z-index:5;background:#050b14ed;display:grid;place-items:center;padding:20px}
+.card{width:min(440px,100%);padding:23px;border-radius:22px;background:#101d30;border:1px solid #ffffff28;box-shadow:0 20px 70px #0009}
+h1{margin:0 0 8px;font-size:26px}p{font-size:14px;line-height:1.5;color:#c5d4e7}.small{font-size:12px;color:#9fb1c8}.card button{width:100%;margin-top:9px}
+#toast{position:fixed;z-index:8;top:70px;left:50%;transform:translateX(-50%);padding:9px 13px;border-radius:12px;background:#14243a;border:1px solid #ffffff35;font-size:12px;opacity:0;transition:opacity .2s;pointer-events:none}
 </style>
 </head>
 <body>
-<div id="stage"></div>\n<svg id="eyeMask" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true"><defs><mask id="twoEyeHoles"><rect width="1000" height="1000" fill="white"/><circle cx="250" cy="500" r="205" fill="black"/><circle cx="750" cy="500" r="205" fill="black"/></mask></defs><rect width="1000" height="1000" fill="#050b14" mask="url(#twoEyeHoles)"/></svg>
-<video id="cameraVideo" playsinline muted></video>
-<div id="hud">
- <div class="top"><div class="brand">VR EXPERIENCE</div><div class="pill" id="status">Touch / motion ready</div></div>
- <div class="bottom">
-  <div class="controls">
-   <button id="forward">▲ Forward</button><button id="back">▼ Back</button>
-  </div>
-  <div class="controls">
-   <button id="recenter">◎ Recenter</button><button id="stereo" class="primary">◉ Cardboard view</button><button id="fullscreen">⛶ Fullscreen</button>
-  </div>
-  <div class="hint" id="hint">Drag to look around • Use Forward / Back to explore</div>
- </div>
-</div>
+<div id="stage"></div>
+<svg id="mask" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true"><defs><mask id="holes"><rect width="1000" height="1000" fill="white"/><circle cx="250" cy="500" r="225" fill="black"/><circle cx="750" cy="500" r="225" fill="black"/></mask></defs><rect width="1000" height="1000" fill="#050b14" mask="url(#holes)"/></svg>
+<div id="hud"><div class="top"><div class="brand">VR EXPERIENCE</div><div class="status" id="status">Touch controls ready</div></div>
+<div class="bottom"><div class="controls"><button id="forward">▲ Move forward</button><button id="back">▼ Move back</button></div><div class="controls"><button id="recenter">◎ Recenter</button><button id="stereo" class="primary">◉ Cardboard mode</button><button id="full">⛶ Fullscreen</button></div><div class="hint" id="hint">Drag to look around • Move with the buttons</div></div></div>
 <div id="toast"></div>
-<div id="panel">
- <div class="card">
-  <h1>Welcome to VR Experience</h1>
-  <p>Explore a 360° world in Safari. Turn your iPhone to look around, then switch to the two-eye Cardboard view when your phone is in your headset.</p>
-  <p class="small">Motion access requires your permission. Positional movement is controlled with the on-screen buttons; an iPhone accelerometer alone cannot reliably tell your exact position.</p>
-  <button class="primary" id="start">Start experience</button>
-  <button id="enableMotion">Enable iPhone motion</button>
-  <p class="small">For safety, test the viewer while seated and never walk around wearing an enclosed headset.</p>
- </div>
-</div>
+<div id="panel"><div class="card"><h1>Welcome to VR Experience</h1><p>Explore a 360° outdoor world. Turn your iPhone to look around, then switch to the two-eye Cardboard layout.</p><p class="small">Motion tracking needs permission. Forward/back movement uses the buttons: phone motion sensors alone cannot measure your exact position reliably.</p><button class="primary" id="start">Start experience</button><button id="motion">Enable iPhone motion</button><p class="small">Use while seated or standing still. Do not walk around while wearing an enclosed headset.</p></div></div>
+<div id="toast"></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-
-const stage=document.getElementById('stage');
-const statusEl=document.getElementById('status');
-const hint=document.getElementById('hint');
-const panel=document.getElementById('panel');
-const toastEl=document.getElementById('toast');
-let toastTimer;
-function toast(s){toastEl.textContent=s;toastEl.style.opacity=1;clearTimeout(toastTimer);toastTimer=setTimeout(()=>toastEl.style.opacity=0,2200)}
-const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x87c8ed);
-const camera=new THREE.PerspectiveCamera(76,1,.05,1000);
-camera.position.set(0,1.6,0);
-const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
-renderer.setSize(innerWidth,innerHeight);
-renderer.outputColorSpace=THREE.SRGBColorSpace;
-stage.appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xcceaff,0x526044,2));
-const sun=new THREE.DirectionalLight(0xffffff,2.1);sun.position.set(-30,70,40);scene.add(sun);
-
-// A seamless 360-degree procedural sky panorama.
-const skyGeo=new THREE.SphereGeometry(480,64,40);
-const skyMat=new THREE.MeshBasicMaterial({map:makeSky(),side:THREE.BackSide});
-scene.add(new THREE.Mesh(skyGeo,skyMat));
-function makeSky(){
- const c=document.createElement('canvas');c.width=2048;c.height=1024;
- const x=c.getContext('2d');
- const g=x.createLinearGradient(0,0,0,1024);
- g.addColorStop(0,'#123e72');g.addColorStop(.42,'#68b6e7');g.addColorStop(.72,'#d4e9e8');g.addColorStop(1,'#f6d8a5');
- x.fillStyle=g;x.fillRect(0,0,2048,1024);
- // distant soft clouds
- for(let i=0;i<95;i++){const px=Math.random()*2048,py=180+Math.random()*350,rx=25+Math.random()*100,ry=8+Math.random()*24;
-  const cg=x.createRadialGradient(px,py,2,px,py,rx);cg.addColorStop(0,'rgba(255,255,255,.23)');cg.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=cg;x.fillRect(px-rx,py-ry,rx*2,ry*2);}
- const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;return tex;
-}
-// Ground, a circular island and distant hills make the space feel navigable.
-const ground=new THREE.Mesh(new THREE.CircleGeometry(180,96),new THREE.MeshStandardMaterial({color:0x648b52,roughness:1}));
-ground.rotation.x=-Math.PI/2;ground.position.y=-.04;scene.add(ground);
-const horizon=new THREE.Group();scene.add(horizon);
-for(let i=0;i<32;i++){
- const a=i/32*Math.PI*2,dist=105+Math.random()*30,h=12+Math.random()*28,r=18+Math.random()*22;
- const hill=new THREE.Mesh(new THREE.ConeGeometry(r,h,7),new THREE.MeshStandardMaterial({color:new THREE.Color().setHSL(.29+Math.random()*.07,.25,.28+Math.random()*.13),roughness:1}));
- hill.position.set(Math.sin(a)*dist,h/2-1,Math.cos(a)*dist);hill.rotation.y=Math.random()*Math.PI;horizon.add(hill);
-}
-const landmarkMat=new THREE.MeshStandardMaterial({color:0xe6b65c,roughness:.8});
-function tree(x,z,s=1){
- const group=new THREE.Group();group.position.set(x,0,z);group.scale.setScalar(s);
- const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.25,.38,3,8),new THREE.MeshStandardMaterial({color:0x68452c}));
- trunk.position.y=1.5;group.add(trunk);
- const crown=new THREE.Mesh(new THREE.ConeGeometry(2.1,5,9),new THREE.MeshStandardMaterial({color:0x276747}));crown.position.y=5;group.add(crown);scene.add(group);
-}
-for(let i=0;i<22;i++){const a=i/22*Math.PI*2;tree(Math.sin(a)* (18+Math.random()*12),Math.cos(a)*(18+Math.random()*12),.7+Math.random()*.8)}
-// A visible landmark straight ahead.
-const tower=new THREE.Group();tower.position.set(0,0,-34);scene.add(tower);
-const base=new THREE.Mesh(new THREE.CylinderGeometry(1.3,2,7,12),new THREE.MeshStandardMaterial({color:0xe7e5df}));base.position.y=3.5;tower.add(base);
-const roof=new THREE.Mesh(new THREE.ConeGeometry(2.1,3,12),landmarkMat);roof.position.y=8.5;tower.add(roof);
-const sign=new THREE.Mesh(new THREE.BoxGeometry(8,2.2,.35),new THREE.MeshStandardMaterial({color:0x2456a6}));sign.position.set(0,5.5,1.6);tower.add(sign);
-
-// Camera orientation from touch drag or device orientation.
-let yaw=0,pitch=0,roll=0,baseYaw=0,basePitch=0,baseRoll=0;
-let motionEnabled=false,stereo=false,dragging=false,lastX=0,lastY=0;
-const euler=new THREE.Euler(0,0,0,'YXZ');
-function applyLook(){camera.rotation.order='YXZ';camera.rotation.set(pitch,yaw,roll,'YXZ');}
-renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});
-renderer.domElement.addEventListener('pointermove',e=>{if(!dragging||motionEnabled)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;yaw-=dx*.004;pitch=Math.max(-1.48,Math.min(1.48,pitch-dy*.004));applyLook()});
-renderer.domElement.addEventListener('pointerup',()=>dragging=false);
-renderer.domElement.addEventListener('pointercancel',()=>dragging=false);
-function onOrientation(e){
- if(e.alpha==null)return;
- const rad=Math.PI/180;
- // Convert device orientation into a world-facing camera orientation.
- const alpha=(e.alpha-baseYaw)*rad,beta=(e.beta||0)*rad,gamma=(e.gamma||0)*rad;
- const device=new THREE.Euler(beta,alpha,-gamma,'YXZ');
- const q=new THREE.Quaternion().setFromEuler(device);
- q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),-Math.PI/2));
- camera.quaternion.copy(q);
-}
-async function enableMotion(){
- try{
-  if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){
-   const p=await DeviceOrientationEvent.requestPermission();if(p!=='granted')throw new Error('Motion permission was not granted');
-  }
-  window.addEventListener('deviceorientation',onOrientation,true);
-  motionEnabled=true;statusEl.textContent='Motion enabled';hint.textContent='Turn your phone to look around • Forward / Back to move';
-  toast('Motion tracking enabled');
- }catch(err){toast(err.message||'Motion is unavailable. Try touch controls.')}
-}
-document.getElementById('enableMotion').addEventListener('click',enableMotion);
-document.getElementById('start').addEventListener('click',()=>{panel.style.display='none';});
-document.getElementById('recenter').addEventListener('click',()=>{if(motionEnabled){baseYaw=0;camera.quaternion.identity();}else{yaw=0;pitch=0;roll=0;applyLook()}toast('View recentered')});
-let moveSpeed=0;
-function move(d){const dir=new THREE.Vector3(0,0,-1).applyQuaternion(camera.quaternion);dir.y=0;dir.normalize();camera.position.addScaledVector(dir,d);camera.position.y=1.6;camera.position.x=Math.max(-145,Math.min(145,camera.position.x));camera.position.z=Math.max(-145,Math.min(145,camera.position.z))}
-function holdButton(id,amount){const b=document.getElementById(id);b.addEventListener('pointerdown',e=>{e.preventDefault();moveSpeed=amount});for(const ev of ['pointerup','pointerleave','pointercancel'])b.addEventListener(ev,()=>moveSpeed=0)}
-holdButton('forward',1);holdButton('back',-1);
-document.getElementById('stereo').addEventListener('click',()=>{stereo=!stereo;document.body.classList.toggle('stereo-on',stereo);document.getElementById('stereo').textContent=stereo?'◉ Flat view':'◉ Cardboard view';toast(stereo?'Two-eye Cardboard view':'Single view')});
-document.getElementById('fullscreen').addEventListener('click',async()=>{try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen()}catch{toast('Fullscreen is not available in this browser tab')}});
-window.addEventListener('keydown',e=>{if(e.key==='ArrowUp'||e.key==='w')move(1);if(e.key==='ArrowDown'||e.key==='s')move(-1);if(e.key==='ArrowLeft')yaw+=.08;if(e.key==='ArrowRight')yaw-=.08;applyLook()});
-function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
-window.addEventListener('resize',resize);
-const leftCam=new THREE.PerspectiveCamera(76,1,.05,1000),rightCam=new THREE.PerspectiveCamera(76,1,.05,1000);
-function render(){
- requestAnimationFrame(render);
- if(moveSpeed!==0)move(moveSpeed*.12);
- const w=renderer.domElement.width,h=renderer.domElement.height;
- renderer.setScissorTest(false);renderer.clear();
- if(!stereo){renderer.setViewport(0,0,w,h);renderer.render(scene,camera)}
- else{
-  const half=Math.floor(w/2);
-  leftCam.copy(camera);rightCam.copy(camera);
-  const right=new THREE.Vector3(1,0,0).applyQuaternion(camera.quaternion);
-  leftCam.position.copy(camera.position).addScaledVector(right,-.032);
-  rightCam.position.copy(camera.position).addScaledVector(right,.032);
-  leftCam.aspect=(half/h);rightCam.aspect=((w-half)/h);leftCam.updateProjectionMatrix();rightCam.updateProjectionMatrix();
-  renderer.setScissorTest(true);
-  renderer.setViewport(0,0,half,h);renderer.setScissor(0,0,half,h);renderer.render(scene,leftCam);
-  renderer.setViewport(half,0,w-half,h);renderer.setScissor(half,0,w-half,h);renderer.render(scene,rightCam);
-  renderer.setScissorTest(false);
- }
-}
-render();
+const stage=document.querySelector('#stage'),status=document.querySelector('#status'),hint=document.querySelector('#hint'),toastEl=document.querySelector('#toast');
+let toastTimer;function toast(s){toastEl.textContent=s;toastEl.style.opacity=1;clearTimeout(toastTimer);toastTimer=setTimeout(()=>toastEl.style.opacity=0,2100)}
+const scene=new THREE.Scene();const camera=new THREE.PerspectiveCamera(76,innerWidth/innerHeight,.05,900);camera.position.set(0,1.6,0);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;stage.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xd7efff,0x536447,2));const sun=new THREE.DirectionalLight(0xffffff,1.8);sun.position.set(-30,70,40);scene.add(sun);
+function skyTexture(){const c=document.createElement('canvas');c.width=2048;c.height=1024;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,0,1024);g.addColorStop(0,'#123d70');g.addColorStop(.45,'#65b4e4');g.addColorStop(.76,'#d6e9df');g.addColorStop(1,'#f4d5a1');x.fillStyle=g;x.fillRect(0,0,2048,1024);for(let i=0;i<100;i++){let px=Math.random()*2048,py=170+Math.random()*330,r=25+Math.random()*90;let q=x.createRadialGradient(px,py,2,px,py,r);q.addColorStop(0,'#ffffff55');q.addColorStop(1,'#ffffff00');x.fillStyle=q;x.fillRect(px-r,py-r/3,r*2,r*2/3)}const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}
+scene.add(new THREE.Mesh(new THREE.SphereGeometry(450,64,40),new THREE.MeshBasicMaterial({map:skyTexture(),side:THREE.BackSide})));
+const ground=new THREE.Mesh(new THREE.CircleGeometry(180,96),new THREE.MeshStandardMaterial({color:0x648b52,roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-.05;scene.add(ground);
+for(let i=0;i<36;i++){const a=i/36*Math.PI*2,d=105+Math.random()*30,h=12+Math.random()*25,r=16+Math.random()*22,m=new THREE.Mesh(new THREE.ConeGeometry(r,h,7),new THREE.MeshStandardMaterial({color:new THREE.Color().setHSL(.29+Math.random()*.06,.25,.3),roughness:1}));m.position.set(Math.sin(a)*d,h/2-1,Math.cos(a)*d);scene.add(m)}
+function tree(x,z,s){const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(s);const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.22,.35,3,8),new THREE.MeshStandardMaterial({color:0x68452c}));trunk.position.y=1.5;g.add(trunk);const crown=new THREE.Mesh(new THREE.ConeGeometry(2,5,9),new THREE.MeshStandardMaterial({color:0x276747}));crown.position.y=5;g.add(crown);scene.add(g)}
+for(let i=0;i<24;i++){const a=i/24*Math.PI*2;tree(Math.sin(a)*(18+Math.random()*12),Math.cos(a)*(18+Math.random()*12),.7+Math.random()*.8)}
+const landmark=new THREE.Group();landmark.position.set(0,0,-34);scene.add(landmark);const tower=new THREE.Mesh(new THREE.CylinderGeometry(1.3,2,7,12),new THREE.MeshStandardMaterial({color:0xe7e5df}));tower.position.y=3.5;landmark.add(tower);const roof=new THREE.Mesh(new THREE.ConeGeometry(2.1,3,12),new THREE.MeshStandardMaterial({color:0xe6b65c}));roof.position.y=8.5;landmark.add(roof);const sign=new THREE.Mesh(new THREE.BoxGeometry(8,2.2,.35),new THREE.MeshStandardMaterial({color:0x2456a6}));sign.position.set(0,5.5,1.6);landmark.add(sign);
+let yaw=0,pitch=0,roll=0,motionEnabled=false,stereo=false,drag=false,lastX=0,lastY=0,moveDir=0;const startQuaternion=new THREE.Quaternion();
+renderer.domElement.addEventListener('pointerdown',e=>{drag=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});
+renderer.domElement.addEventListener('pointermove',e=>{if(!drag||motionEnabled)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;yaw-=dx*.004;pitch=Math.max(-1.48,Math.min(1.48,pitch-dy*.004));camera.rotation.set(pitch,yaw,roll,'YXZ')});
+for(const ev of ['pointerup','pointercancel'])renderer.domElement.addEventListener(ev,()=>drag=false);
+function orientation(e){if(e.alpha==null)return;const rad=Math.PI/180;const q=new THREE.Quaternion().setFromEuler(new THREE.Euler((e.beta||0)*rad,e.alpha*rad,-(e.gamma||0)*rad,'YXZ'));q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),-Math.PI/2));camera.quaternion.copy(startQuaternion).multiply(q)}
+async function enableMotion(){try{if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){const p=await DeviceOrientationEvent.requestPermission();if(p!=='granted')throw Error('Motion permission was not granted')}startQuaternion.copy(camera.quaternion);window.addEventListener('deviceorientation',orientation,true);motionEnabled=true;status.textContent='Motion enabled';hint.textContent='Turn your iPhone to look around • Use buttons to move';toast('Motion tracking enabled')}catch(e){toast(e.message||'Motion unavailable; use touch controls')}}
+document.querySelector('#motion').addEventListener('click',enableMotion);document.querySelector('#start').addEventListener('click',()=>document.querySelector('#panel').style.display='none');
+function move(d){const dir=new THREE.Vector3(0,0,-1).applyQuaternion(camera.quaternion);dir.y=0;dir.normalize();camera.position.addScaledVector(dir,d);camera.position.y=1.6;camera.position.x=THREE.MathUtils.clamp(camera.position.x,-145,145);camera.position.z=THREE.MathUtils.clamp(camera.position.z,-145,145)}
+function hold(id,d){const b=document.querySelector(id);b.addEventListener('pointerdown',e=>{e.preventDefault();moveDir=d});for(const ev of ['pointerup','pointerleave','pointercancel'])b.addEventListener(ev,()=>moveDir=0)}
+hold('#forward',1);hold('#back',-1);
+document.querySelector('#recenter').addEventListener('click',()=>{if(motionEnabled){startQuaternion.copy(camera.quaternion);toast('Current direction centered')}else{yaw=pitch=roll=0;camera.rotation.set(0,0,0);toast('View recentered')}});
+document.querySelector('#stereo').addEventListener('click',()=>{stereo=!stereo;document.body.classList.toggle('stereo',stereo);document.querySelector('#stereo').textContent=stereo?'◉ Flat view':'◉ Cardboard mode';toast(stereo?'Two-eye view on':'Single view on')});
+document.querySelector('#full').addEventListener('click',async()=>{try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen()}catch{toast('Fullscreen unavailable in this Safari view')}});
+const left=new THREE.PerspectiveCamera(76,1,.05,900),right=new THREE.PerspectiveCamera(76,1,.05,900);
+function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}addEventListener('resize',resize);
+function render(){requestAnimationFrame(render);if(moveDir)move(moveDir*.12);const w=renderer.domElement.width,h=renderer.domElement.height;renderer.setScissorTest(false);renderer.clear();if(!stereo){renderer.setViewport(0,0,w,h);renderer.render(scene,camera)}else{const half=Math.floor(w/2);left.copy(camera);right.copy(camera);const axis=new THREE.Vector3(1,0,0).applyQuaternion(camera.quaternion);left.position.copy(camera.position).addScaledVector(axis,-.032);right.position.copy(camera.position).addScaledVector(axis,.032);left.aspect=half/h;right.aspect=(w-half)/h;left.updateProjectionMatrix();right.updateProjectionMatrix();renderer.setScissorTest(true);renderer.setViewport(0,0,half,h);renderer.setScissor(0,0,half,h);renderer.render(scene,left);renderer.setViewport(half,0,w-half,h);renderer.setScissor(half,0,w-half,h);renderer.render(scene,right);renderer.setScissorTest(false)}}render();
 </script>
 </body>
 </html>
