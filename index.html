@@ -134,7 +134,7 @@ async function enableHandControls(){
     $('#handStatus').textContent='Loading hand tracking model…';
     const visionModule=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm');
     const vision=await visionModule.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
-    handLandmarker=await visionModule.HandLandmarker.createFromOptions(vision,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',delegate:'GPU'},runningMode:'VIDEO',numHands:1});
+    const handOptions={baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task'},runningMode:'VIDEO',numHands:1};try{handLandmarker=await visionModule.HandLandmarker.createFromOptions(vision,{...handOptions,baseOptions:{...handOptions.baseOptions,delegate:'GPU'}})}catch{handLandmarker=await visionModule.HandLandmarker.createFromOptions(vision,handOptions)}
     $('#handStatus').textContent='Hand tracking is ready. Point to move the cursor and pinch to tap buttons.';
     $('#panel').style.display='none';$('#handCursor').style.display='block';toast('Hand controls enabled');
   }catch(e){$('#handStatus').textContent='Hand tracking could not start: '+(e.message||'model unavailable');toast('Hand tracking unavailable');}
