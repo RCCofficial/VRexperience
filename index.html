@@ -19,8 +19,10 @@
 <div id="hud"><div class="top"><div class="controls"><button id="recenter" aria-label="Recenter">◎</button><button id="edit" aria-label="VR settings">⚙</button><button id="stereo" class="primary" aria-label="Toggle VR view">◉ VR</button><button id="full" aria-label="Fullscreen">⛶</button></div></div></div>
 <div id="toast"></div><div id="handCursor" aria-hidden="true"></div>
 <div id="panel"><div class="card">
-<h1>Describe your VR world</h1>
-<div class="field"><textarea id="prompt" aria-label="Describe your world" placeholder="Describe the world you want..."></textarea><button id="make" class="primary">✦ Create</button></div>
+<h1>VR permissions</h1>
+<p>Allow the sensors your phone uses for the VR experience. Motion and orientation control where you look; camera access enables the live camera and hand controls.</p>
+<div class="field"><button id="start" class="primary">Enable camera + motion/orientation</button><button id="motion">Enable motion/orientation only</button><button id="cameraOnly">Enable camera only</button></div>
+<div class="field"><h1>Describe your VR world</h1><textarea id="prompt" aria-label="Describe your world" placeholder="Describe the world you want..."></textarea><button id="make" class="primary">✦ Create</button></div>
 </div></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
@@ -150,6 +152,7 @@ function updateHandControls(now){
 async function askCamera(){try{if(!navigator.mediaDevices?.getUserMedia)throw Error('Camera access needs HTTPS in Safari');const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});const v=$('#cameraPreview');v.srcObject=stream;v.style.display='block';await v.play();toast('Live camera view is on behind your 3D world');return true}catch(e){toast('Camera not enabled: '+(e.message||'permission unavailable'));return false}}
 $('#start').addEventListener('click',async()=>{const m=await enableMotion();await askCamera();$('#panel').style.display='none';if(m)toast('Head rotation enabled');else toast('Starting with touch-look controls')});
 $('#motion').addEventListener('click',async()=>{await enableMotion();$('#panel').style.display='none'});
+$('#cameraOnly').addEventListener('click',async()=>{await askCamera();$('#panel').style.display='none'});
 $('#edit').addEventListener('click',()=>$('#panel').style.display='grid');$("#recenter").addEventListener("click",recenterView);
 $('#stereo').addEventListener('click',()=>{stereo=!stereo;document.body.classList.toggle('stereo',stereo);$('#stereo').textContent=stereo?'◉ 2D':'◉ VR';toast(stereo?'Two-eye headset view on':'Normal view on')});
 $("#full").addEventListener("click",async()=>{try{if(document.fullscreenElement){await document.exitFullscreen();return}if(document.documentElement.requestFullscreen){await document.documentElement.requestFullscreen();return}toast('For full screen: Share → Add to Home Screen → turn on Open as Web App → Add. Open it from your Home Screen.')}catch{toast('For full screen: Share → Add to Home Screen → turn on Open as Web App → Add.')}});
