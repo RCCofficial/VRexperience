@@ -15,6 +15,7 @@
 </style>
 </head>
 <body>
+<video id="cameraPreview" autoplay playsinline muted></video>
 <div id="stage"></div><div id="divider"></div>
 <div id="hud"><div class="top"><div class="controls"><button id="recenter" aria-label="Recenter">◎</button><button id="edit" aria-label="VR settings">⚙</button><button id="stereo" class="primary" aria-label="Toggle VR view">◉ VR</button><button id="full" aria-label="Fullscreen">⛶</button></div></div></div>
 <div id="toast"></div><div id="handCursor" aria-hidden="true"></div>
@@ -111,7 +112,7 @@ function screenAngle(){return (screen.orientation&&screen.orientation.angle!==un
 function readSensor(e){if(e.alpha==null)return null;const r=Math.PI/180;const q=new THREE.Quaternion().setFromEuler(new THREE.Euler((e.beta||0)*r,(e.alpha||0)*r,-(e.gamma||0)*r,'YXZ'));q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),-Math.PI/2));q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1),-screenAngle()));return q}
 function orientation(e){const q=readSensor(e);if(!q)return;if(!hasSensor){sensorOffset.copy(q).invert();hasSensor=true}lastSensorQ.copy(q);camera.quaternion.copy(sensorOffset).multiply(q)}
 function recenterView(){if(motionEnabled&&hasSensor){sensorOffset.copy(lastSensorQ).invert();camera.quaternion.identity();toast('View centered to current phone direction')}else{yaw=pitch=0;camera.rotation.set(0,0,0);toast('View centered')}}
-async function enableMotion(){if(typeof DeviceOrientationEvent==='undefined'){toast('Motion sensors are not available in this browser');return false}try{if(typeof DeviceOrientationEvent.requestPermission==='function'){const result=await DeviceOrientationEvent.requestPermission();if(result!=='granted')throw Error('Motion permission was not granted')}window.addEventListener('deviceorientation',orientation,true);motionEnabled=true;return true}catch(e){toast(e.message||'Motion permission failed');return false}}
+async function enableMotion(){if(typeof DeviceOrientationEvent==='undefined'){toast('Motion/orientation is not supported in this browser. Try Safari.');return false}try{if(typeof DeviceOrientationEvent.requestPermission==='function'){const result=await DeviceOrientationEvent.requestPermission();if(result!=='granted')throw Error('Motion permission was denied')}else if(!('ondeviceorientation' in window)){throw Error('This browser does not expose motion/orientation access.')}window.addEventListener('deviceorientation',orientation,true);motionEnabled=true;return true}catch(e){toast('Motion/orientation: '+(e.message||'permission failed')+'. Check Settings > Safari > Motion & Orientation Access.');return false}}
 
 async function enableHandControls(){
   try{
@@ -149,7 +150,7 @@ function updateHandControls(now){
   }catch(e){}
 }
 
-async function askCamera(){try{if(!navigator.mediaDevices?.getUserMedia)throw Error('Camera access needs HTTPS in Safari');const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});const v=$('#cameraPreview');v.srcObject=stream;v.style.display='block';await v.play();toast('Live camera view is on behind your 3D world');return true}catch(e){toast('Camera not enabled: '+(e.message||'permission unavailable'));return false}}
+async function askCamera(){try{if(!navigator.mediaDevices?.getUserMedia)throw Error('Camera access is unavailable. Open this GitHub Pages site in Safari over HTTPS.');const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});const v=$('#cameraPreview');if(!v){stream.getTracks().forEach(t=>t.stop());throw Error('Camera preview element is missing.')}v.srcObject=stream;v.style.display='block';await v.play();toast('Camera access granted');return true}catch(e){toast('Camera: '+(e.name==='NotAllowedError'?'Permission blocked. Check iPhone Settings > Safari > Camera.':e.message||'permission unavailable'));return false}}
 $('#start').addEventListener('click',async()=>{const motionRequest=enableMotion();const cameraRequest=askCamera();const [m,c]=await Promise.all([motionRequest,cameraRequest]);if(m&&c)toast('Camera and head rotation enabled');else if(m)toast('Head rotation enabled; camera permission was not granted');else if(c)toast('Camera enabled; motion permission was not granted');else toast('Permissions were not granted. Check Safari website settings.');});
 $('#motion').addEventListener('click',async()=>{await enableMotion();$('#panel').style.display='none'});
 $('#cameraOnly').addEventListener('click',async()=>{await askCamera();$('#panel').style.display='none'});
