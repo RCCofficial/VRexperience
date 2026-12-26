@@ -16,14 +16,14 @@
 </head>
 <body>
 <div id="stage"></div><div id="divider"></div>
-<div id="hud"><div class="top"><div class="controls"><button id="recenter" aria-label="Recenter">◎</button><button id="edit" aria-label="World settings">⚙</button><button id="stereo" class="primary" aria-label="Toggle VR view">◉ VR</button><button id="full" aria-label="Fullscreen">⛶</button></div></div></div>
+<div id="hud"><div class="top"><div class="controls"><button id="recenter" aria-label="Recenter">◎</button><button id="edit" aria-label="VR settings">⚙</button><button id="stereo" class="primary" aria-label="Toggle VR view">◉ VR</button><button id="full" aria-label="Fullscreen">⛶</button></div></div></div>
 <div id="toast"></div><div id="handCursor" aria-hidden="true"></div>
 <div id="panel"><div class="card">
-<h1>Build your VR world 🪐</h1>
-<p>Pick a world or describe anything you want. Customize the objects, then enter two-eye headset mode.</p>
-<div class="field"><label for="world">World</label><select id="world"><option value="jupiter">Jupiter — giant gas planet</option><option value="saturn">Saturn — rings and moons</option><option value="mars">Mars — red desert planet</option><option value="moon">The Moon — lunar surface</option><option value="nebula">Deep space — colorful nebula</option><option value="ocean">Alien ocean world</option><option value="ice">Frozen alien planet</option></select></div>
-<div class="field"><label for="prompt">Describe your world</label><textarea id="prompt" placeholder="Example: Put me near a giant purple planet with glowing rings, two moons, lots of stars and floating asteroids..."></textarea><button id="make" class="primary">✦ Create from my description</button></div>
-<div class="field"><label>Include in the scene</label><div class="checks"><label><input id="rings" type="checkbox" checked> Rings</label><label><input id="moons" type="checkbox" checked> Moons</label><label><input id="asteroids" type="checkbox" checked> Asteroids</label><label><input id="nebulaToggle" type="checkbox" checked> Nebula</label><label><input id="stars" type="checkbox" checked> Stars</label></div></div>
+<h1>Describe your VR world</h1>
+<p>Describe the world you want. The scene is built from your description.</p>
+
+<div class="field"><label for="prompt">Describe your world</label><textarea id="prompt" placeholder="Describe anything: a realistic tropical island, a futuristic city, a cartoon castle, a forest at sunset..."></textarea><button id="make" class="primary">✦ Create from my description</button></div>
+
 <div class="setting"><label for="ipd">Eye spacing <span id="ipdValue">64 mm</span></label><input id="ipd" type="range" min="50" max="75" value="64"></div>
 <div class="setting"><label for="fov">View field <span id="fovValue">90°</span></label><input id="fov" type="range" min="75" max="110" value="90"></div>
 <button class="primary" id="start">Allow motion + camera permission</button><button id="motion">Start with motion only</button><button id="hands">✋ Enable hand controls</button><p class="small" id="handStatus">Hand controls are optional and run on this device using a browser hand-landmark model.</p>
@@ -117,8 +117,8 @@ function createCustomScene(prompt){
   toast('Built a first-person scene from your description');
 }
 
-function promptWorld(){const p=$('#prompt').value.trim();if(!p){toast('Describe the world you want first');return}const space=/jupiter|saturn|mars|the moon|lunar|nebula|galaxy|deep space|planet|outer space/.test(p.toLowerCase());if(space){let kind='nebula';if(/jupiter/.test(p.toLowerCase()))kind='jupiter';else if(/saturn/.test(p.toLowerCase()))kind='saturn';else if(/mars/.test(p.toLowerCase()))kind='mars';else if(/moon|lunar/.test(p.toLowerCase()))kind='moon';else if(/ocean|underwater/.test(p.toLowerCase()))kind='ocean';else if(/ice|frozen|snow/.test(p.toLowerCase()))kind='ice';$('#world').value=kind;makeWorld(kind,{rings:$('#rings').checked||/ring/.test(p.toLowerCase()),moons:$('#moons').checked||/moon/.test(p.toLowerCase()),asteroids:$('#asteroids').checked||/asteroid|meteor/.test(p.toLowerCase()),nebula:$('#nebulaToggle').checked||/nebula|galaxy/.test(p.toLowerCase()),stars:$('#stars').checked||/star/.test(p.toLowerCase())})}else createCustomScene(p);}
-$('#make').addEventListener('click',promptWorld);$('#world').addEventListener('change',()=>makeWorld($('#world').value));for(const id of ['rings','moons','asteroids','nebulaToggle','stars'])$('#'+id).addEventListener('change',()=>makeWorld($('#world').value));
+function promptWorld(){const p=$('#prompt').value.trim();if(!p){toast('Describe the world you want first');return}createCustomScene(p);}
+$('#make').addEventListener('click',promptWorld);
 $('#ipd').addEventListener('input',e=>{$('#ipdValue').textContent=e.target.value+' mm';ipd=Number(e.target.value)/1000});$('#fov').addEventListener('input',e=>{$('#fovValue').textContent=e.target.value+'°';camera.fov=Number(e.target.value);camera.updateProjectionMatrix()});
 renderer.domElement.addEventListener('pointerdown',e=>{if(stereo)return;drag=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});renderer.domElement.addEventListener('pointermove',e=>{if(!drag||motionEnabled)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;yaw-=dx*.004;pitch=THREE.MathUtils.clamp(pitch-dy*.004,-1.45,1.45);camera.rotation.set(pitch,yaw,0,'YXZ')});for(const ev of ['pointerup','pointercancel'])renderer.domElement.addEventListener(ev,()=>drag=false);
 let sensorOffset=new THREE.Quaternion(),lastSensorQ=new THREE.Quaternion(),hasSensor=false;let handLandmarker=null,lastHandFrame=0,wasPinching=false;
